@@ -10,6 +10,7 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     container:
       image: barichello/godot-ci:3.5.2
     steps:
@@ -81,16 +82,13 @@ jobs:
             keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 -noprompt
           fi
 
-      - name: Importar projeto
-        run: |
-          cd "$PROJECT_DIR"
-          godot -v --editor --quit || true
-
       - name: Exportar APK
+        timeout-minutes: 10
         run: |
           cd "$PROJECT_DIR"
           mkdir -v -p build/android
-          godot -v --export-debug "Android" build/android/SuperMarioClone.apk
+          timeout 480 godot -v --export-debug "Android" build/android/SuperMarioClone.apk
+          ls -la build/android
 
       - uses: actions/upload-artifact@v4
         with:
