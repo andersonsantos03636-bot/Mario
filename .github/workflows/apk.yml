@@ -1,0 +1,52 @@
+name: Gerar APK
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 3.5.3
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:3.5.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Achar o projeto
+        run: |
+          ls -la
+          for z in *.zip; do
+            if [ -f "$z" ]; then unzip -q -o "$z"; fi
+          done
+          P=$(find . -name project.godot -not -path "./.git/*" | head -n1)
+          if [ -z "$P" ]; then
+            echo "ERRO: project.godot nao encontrado."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$P")" >> $GITHUB_ENV
+
+      - name: Preparar Godot
+        run: |
+          mkdir -v -p ~/.local/share/godot/templates ~/.config/godot
+          mv /root/.local/share/godot/templates/${GODOT_VERSION}.stable ~/.local/share/godot/templates/${GODOT_VERSION}.stable
+          cp -r /root/.config/godot/. ~/.config/godot/ || true
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 -noprompt
+
+      - name: Importar projeto
+        run: |
+          cd "$PROJECT_DIR"
+          godot -v --editor --quit || true
+
+      - name: Exportar APK
+        run: |
+          cd "$PROJECT_DIR"
+          mkdir -v -p build/android
+          godot -v --export-debug "Android" build/android/SuperMarioClone.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuperMarioClone-apk
+          path: ${{ env.PROJECT_DIR }}/build/android/SuperMarioClone.apk
