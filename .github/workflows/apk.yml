@@ -70,14 +70,16 @@ jobs:
           screen/orientation=0
           EOF
           fi
-          cat export_presets.cfg | head -5
+          head -5 export_presets.cfg
 
       - name: Preparar Godot
         run: |
           mkdir -v -p ~/.local/share/godot/templates ~/.config/godot
           mv /root/.local/share/godot/templates/${GODOT_VERSION}.stable ~/.local/share/godot/templates/${GODOT_VERSION}.stable
           cp -r /root/.config/godot/. ~/.config/godot/ || true
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 -noprompt
+          if [ ! -f /root/debug.keystore ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 -noprompt
+          fi
 
       - name: Importar projeto
         run: |
