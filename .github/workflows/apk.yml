@@ -81,14 +81,26 @@ jobs:
           if [ ! -f /root/debug.keystore ]; then
             keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 -noprompt
           fi
+          echo "--- editor settings android ---"
+          grep -h -i android ~/.config/godot/editor_settings* || true
+          echo "--- templates ---"
+          ls ~/.local/share/godot/templates/${GODOT_VERSION}.stable | head -30
 
       - name: Exportar APK
         timeout-minutes: 10
         run: |
           cd "$PROJECT_DIR"
           mkdir -v -p build/android
-          timeout 480 godot -v --export-debug "Android" build/android/SuperMarioClone.apk
+          echo "=== 1a tentativa (importa os arquivos) ==="
+          timeout 240 godot --export-debug "Android" build/android/SuperMarioClone.apk > /tmp/export1.log 2>&1 || true
+          echo "=== 2a tentativa ==="
+          timeout 240 godot --export-debug "Android" build/android/SuperMarioClone.apk > /tmp/export2.log 2>&1 || true
+          echo "=== ERROS da 2a tentativa ==="
+          grep -n -i -E "error|failed|can't|cannot|not found|invalid|missing" /tmp/export2.log | head -40 || true
+          echo "=== ultimas linhas ==="
+          tail -n 25 /tmp/export2.log
           ls -la build/android
+          test -f build/android/SuperMarioClone.apk
 
       - uses: actions/upload-artifact@v4
         with:
